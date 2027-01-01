@@ -78,7 +78,7 @@ title, sections = extract_sections("examples/E0CCG5S312.pdf")  # headings with t
 
 ## Accuracy
 
-I labelled the headings of the five example PDFs by hand. `python evaluation/evaluate.py` compares them with the output:
+The headings of the five example PDFs are labelled by hand. `python evaluation/evaluate.py` compares them with the output:
 
 | Document | Expected | Reported | Correct | Correct level |
 | --- | ---: | ---: | ---: | ---: |
@@ -89,7 +89,7 @@ I labelled the headings of the five example PDFs by hand. `python evaluation/eva
 | Party invitation | 0 | 3 | 0 | 0 |
 | **Total** | **51** | **59** | **39** | **24** |
 
-Overall, 66% of the reported headings are correct and 76% of the real headings are found. The first version scored 64% and 41% on the same labels. I used these five files while I wrote the rules, so expect lower scores on new documents.
+Overall, 66% of the reported headings are correct and 76% of the real headings are found. The first version scored 64% and 41% on the same labels. The same five files were used to write the rules, so expect lower scores on new documents.
 
 ## Limits
 
