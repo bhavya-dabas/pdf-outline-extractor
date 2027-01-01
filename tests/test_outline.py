@@ -49,6 +49,15 @@ def test_repeated_page_headers_are_ignored():
     assert headings(lines) == []
 
 
+def test_chapters_at_the_same_height_are_kept():
+    lines = []
+    for number in range(4):
+        body = (f"Text that is {'very ' * number}different on every page.", 10)
+        rows = [(f"Page {number + 1} of 4", 8), (f"Chapter {number + 1}", 20), body]
+        lines += page(*rows, number=number)
+    assert headings(lines) == [("H1", f"Chapter {n}") for n in (2, 3, 4)]
+
+
 def test_empty_document():
     assert find_outline([]) == {"title": "", "outline": []}
 
@@ -78,6 +87,13 @@ def test_scanned_page_is_read_with_ocr(tmp_path):
     result = extract_outline(tmp_path / "scan.pdf")
     assert result["title"] == "Annual Report"
     assert [h["text"] for h in result["outline"]] == ["Introduction"]
+
+
+def test_blank_page_without_tesseract_is_skipped(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("pytesseract.pytesseract.tesseract_cmd", "missing-tesseract")
+    Image.new("RGB", (600, 800), "white").save(tmp_path / "blank.pdf")
+    assert extract_outline(tmp_path / "blank.pdf") == {"title": "", "outline": []}
+    assert "needs Tesseract" in capsys.readouterr().err
 
 
 def test_command_continues_after_a_broken_file(tmp_path, capsys):

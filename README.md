@@ -11,6 +11,7 @@ $ pdf-outline examples/E0CCG5S312.pdf
 {
   "title": "Overview Foundation Level Extensions",
   "outline": [
+    ...
     { "level": "H1", "text": "1. Introduction to the Foundation Level Extensions", "page": 5 },
     { "level": "H2", "text": "2.1 Intended Audience", "page": 6 },
     ...
@@ -47,7 +48,7 @@ flowchart LR
 
 ## Run it
 
-You need Python 3.11 or later. Scanned PDFs also need [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
+You need Python 3.11 or later. Scanned pages also need [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
 
 ```bash
 git clone https://github.com/bhavya-dabas/pdf-outline-extractor.git

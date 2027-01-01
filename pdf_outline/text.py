@@ -1,5 +1,6 @@
 """Reads the lines of a PDF with their position, size and weight."""
 
+import sys
 from collections import Counter
 from dataclasses import dataclass
 
@@ -100,9 +101,13 @@ def _ocr_lines(path, number, language):
         image = document[number].render(scale=OCR_DPI / 72).to_pil()
     finally:
         document.close()
-    data = pytesseract.image_to_data(
-        image, lang=language, output_type=pytesseract.Output.DICT
-    )
+    try:
+        data = pytesseract.image_to_data(
+            image, lang=language, output_type=pytesseract.Output.DICT
+        )
+    except pytesseract.TesseractNotFoundError:
+        print(f"{path}: page {number + 1} needs Tesseract to be read", file=sys.stderr)
+        return []
 
     words_by_line = {}
     for i, text in enumerate(data["text"]):

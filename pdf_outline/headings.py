@@ -74,10 +74,17 @@ def _text(group):
 
 
 def _without_running_headers(lines):
-    """Drop page headers and footers: the same text at the same height on 3+ pages."""
+    """Drop page headers and footers: the same text at the same height on 3+ pages.
+
+    Page numbers may differ, but "Chapter 1" and "Chapter 2" in large text are headings.
+    """
+    if not lines:
+        return []
+    body_size = _body_size(lines)
 
     def key(line):
-        return re.sub(r"\d+", "#", line.text), round(line.top / 5)
+        text = re.sub(r"\d+", "#", line.text) if line.size <= body_size else line.text
+        return text, round(line.top / 5)
 
     pages = defaultdict(set)
     for line in lines:
