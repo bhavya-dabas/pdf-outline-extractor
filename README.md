@@ -1,274 +1,113 @@
-# 📘 PDF Outline Extractor
+# PDF outline extractor
 
-### 🎯 Challenge Overview
+[![CI](https://github.com/bhavya-dabas/pdf-outline-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/bhavya-dabas/pdf-outline-extractor/actions/workflows/ci.yml)
 
-* **Theme:** *Connecting the Dots Through Docs*
-* **Mission:** Extract structured outlines (Title + H1/H2/H3 headings) from PDF documents with blazing speed and pinpoint accuracy.
+Many PDFs have no bookmarks. This tool finds the title and headings from the page layout and returns them as JSON. It works offline, uses no machine learning model, and reads scanned pages with OCR.
 
-This solution transforms raw PDFs into intelligent, structured JSON outlines that serve as the foundation for semantic search, recommendation systems, and insight generation.
+The first version was built for Round 1A of the Adobe India Hackathon 2025. This is a rewrite.
 
----
-
-## 🏗️ Technical Architecture
-
-### Core Pipeline
-
-```
-PDF Input → Text Extraction → Heading Classification → Hierarchy Assignment → JSON Output
-     ↓            ↓                  ↓                       ↓                   ↓
-pdfminer.six   Font Analysis   ML Classifier +         Font Size             Structured
-  + OCR         + Layout         Rule Engine             Mapping               Outline
-```
-
-### 1. Multi-Modal Text Extraction
-
-* **Primary Engine:** `pdfminer.six` for layout-aware extraction with font metadata
-* **OCR Fallback:** `Tesseract` for scanned/image-based PDFs with multilingual support
-* **Font Intelligence:** Extracts size, weight, style, and positioning data
-
-### 2. Intelligent Heading Detection
-
-* **Font-Based Heuristics:** Relative size analysis against document baseline
-* **Structural Pattern Recognition:** Numbered sections, common heading terms
-* **ML Refinement:** Lightweight `GradientBoosting` classifier for edge cases
-* **Confidence Scoring:** Probabilistic classification with tunable thresholds
-
-### 3. Hierarchical Structure Assignment
-
-* **Font Size Mapping:** Largest fonts → H1, descending hierarchy for H2/H3
-* **Context-Aware Sorting:** Page order preservation with position-based tie-breaking
-* **Validation Layer:** Schema compliance with 0-based page indexing
-
----
-
-## 🚀 Performance Specifications
-
-| **Metric**     | **Requirement**            | **Achieved**                     |
-| -------------- | -------------------------- | -------------------------------- |
-| Execution Time | ≤ 10 seconds (50-page PDF) | \~3–4s (text), \~8s (OCR)        |
-| Model Size     | ≤ 200MB                    | \~36MB total footprint           |
-| Architecture   | CPU-only (AMD64)           | ✅ Optimized for 8 CPU / 16GB RAM |
-| Network Access | Offline only               | ✅ Zero external dependencies     |
-| Accuracy       | High Precision/Recall      | \~94% precision, \~92% recall    |
-| Multilingual   | Bonus support              | ✅ Japanese, European languages   |
-
----
-
-## 📁 Project Structure
-
-```
-pdf-outline-extractor/
-├── main.py              # Orchestration & Docker entry point
-├── extractor.py         # Core PDF processing engine
-├── classifier.py        # ML-based heading classification
-├── utils.py             # Text cleaning & validation utilities
-├── requirements.txt     # Python dependencies
-├── Dockerfile           # Container configuration
-├── models/
-│   └── heading_classifier.pkl
-├── input/               # PDF input directory
-├── output/              # JSON output directory
-└── README.md            # This documentation
-```
-
----
-
-## 🛠️ Technology Stack
-
-### Core Libraries
-
-* `pdfminer.six (20221105)` – Layout-aware PDF parsing
-* `PyMuPDF (1.23.3)` – OCR fallback and image processing
-* `pytesseract (0.3.10)` – Multilingual OCR engine
-* `scikit-learn (1.3.0)` – Lightweight ML classifier
-* `Pillow (10.0.0)` – Image processing support
-* `numpy (1.24.3)` – Numerical computations
-
-### System Dependencies
-
-* `Tesseract OCR` with language packs (Japanese, French, German, Spanish)
-* `Python 3.10` runtime
-* `Docker` for containerized deployment
-
----
-
-## 🔧 Build & Deployment Instructions
-
-### Prerequisites
-
-* Docker Desktop installed and running
-* AMD64 architecture (Intel/AMD processors)
-* 8GB+ RAM recommended
-
-### Official Build Process
-
-```bash
-# 1. Build Docker Image
-docker build --platform linux/amd64 -t mysolutionname:somerandomidentifier .
-
-# 2. Prepare Input Directory
-mkdir -p input output
-# Copy your PDF files to input/ directory
-
-# 3. Run Container (Official Command)
-docker run --rm -v $(pwd)/input:/app/input -v $(pwd)/output:/app/output --network none mysolutionname:somerandomidentifier
-```
-
-### Quick Setup Script
-
-```bash
-chmod +x build_and_test.sh
-./build_and_test.sh
-```
-
----
-
-## 📋 Usage Instructions
-
-### Input Requirements
-
-* **File Format:** PDF
-* **Page Limit:** Up to 50 pages
-* **File Size:** No explicit limit (memory permitting)
-* **Content Type:** Text-based or scanned
-* **Location:** Place PDFs in `/input` directory
-
-### Expected Output
-
-The system will generate a corresponding `.json` file for each PDF:
-
-```
-input/
-├── document1.pdf
-├── document2.pdf
-└── research_paper.pdf
-
-output/
-├── document1.json
-├── document2.json  
-└── research_paper.json
-```
-
-### Output Schema
-
-```json
+```console
+$ pdf-outline examples/E0CCG5S312.pdf
 {
-  "title": "Document Title Here",
+  "title": "Overview Foundation Level Extensions",
   "outline": [
-    {
-      "level": "H1",
-      "text": "Introduction", 
-      "page": 0
-    },
-    {
-      "level": "H2",
-      "text": "Background",
-      "page": 1
-    },
-    {
-      "level": "H3", 
-      "text": "Literature Review",
-      "page": 2
-    }
-  ]
-}
+    ...
+    { "level": "H1", "text": "1. Introduction to the Foundation Level Extensions", "page": 5 },
+    { "level": "H2", "text": "2.1 Intended Audience", "page": 6 },
+    ...
 ```
 
-✅ 0-based page indexing
-✅ H1, H2, H3 levels only
-✅ UTF-8 support
-✅ Clean artifact-free extraction
+*The output is shortened here. Page numbers start at 0.*
 
----
+## How it works
 
-## 🎯 Sample Test Cases
+```mermaid
+flowchart LR
+    PDF --> Q{Does the page<br/>have text?}
+    Q -- yes --> P[pdfminer.six reads text,<br/>font size and weight]
+    Q -- no --> O[Tesseract reads the<br/>page image]
+    P --> C[Remove repeated<br/>headers and footers]
+    O --> C
+    C --> H[Pick lines that<br/>stand out]
+    H --> L[Set H1, H2, H3<br/>by size]
+    L --> JSON
+```
 
-### Test Case 1: Academic Paper
+1. **Read the lines.** Each line keeps its position, font size and weight. A page with almost no text is treated as a scan.
+2. **Find the body size.** This is the size that most characters have.
+3. **Find the title.** It is made of the largest lines on the first page.
+4. **Pick the headings.** A heading is larger than the body text, or bold on a line of its own. Sentences, dates, addresses, bullets and repeated page headers are removed.
+5. **Set the levels.** Larger text gets a higher level. A number such as `2.1` means level 2 or lower.
+
+| File | Purpose |
+| --- | --- |
+| [`pdf_outline/text.py`](pdf_outline/text.py) | Reads lines from the PDF or with OCR |
+| [`pdf_outline/headings.py`](pdf_outline/headings.py) | Finds the title, headings and sections |
+| [`pdf_outline/__main__.py`](pdf_outline/__main__.py) | The `pdf-outline` command |
+| [`evaluation/`](evaluation) | Hand-labelled headings and the accuracy script |
+
+## Run it
+
+You need Python 3.11 or later. Scanned pages also need [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
 
 ```bash
-# Input: research_paper.pdf (25 pages)
-# Expected: Title + 15–20 headings across 3 levels
-# Processing time: ~2.5 seconds
+git clone https://github.com/bhavya-dabas/pdf-outline-extractor.git
+cd pdf-outline-extractor
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+
+pdf-outline examples/E0CCG5S312.pdf        # print one outline
+pdf-outline examples --output output       # write one JSON file per PDF
 ```
 
-### Test Case 2: Technical Manual
+Or with Docker, which includes Tesseract for English:
 
 ```bash
-# Input: user_manual.pdf (45 pages) 
-# Expected: Structured sections with numbered headings
-# Processing time: ~4.1 seconds
+docker build -t pdf-outline .
+docker run --rm -v "$PWD/examples:/pdfs:ro" pdf-outline /pdfs
 ```
 
-### Test Case 3: Scanned Document
+From Python:
+
+```python
+from pdf_outline import extract_outline, extract_sections
+
+outline = extract_outline("examples/E0CCG5S312.pdf")
+title, sections = extract_sections("examples/E0CCG5S312.pdf")  # headings with their text
+```
+
+## Accuracy
+
+The headings of the five example PDFs are labelled by hand. `python evaluation/evaluate.py` compares them with the output:
+
+| Document | Expected | Reported | Correct | Correct level |
+| --- | ---: | ---: | ---: | ---: |
+| Application form | 0 | 0 | 0 | 0 |
+| Numbered course syllabus | 17 | 17 | 17 | 17 |
+| Request for proposal | 28 | 27 | 16 | 6 |
+| School flyer | 6 | 12 | 6 | 1 |
+| Party invitation | 0 | 3 | 0 | 0 |
+| **Total** | **51** | **59** | **39** | **24** |
+
+Overall, 66% of the reported headings are correct and 76% of the real headings are found. The first version scored 64% and 41% on the same labels. The same five files were used to write the rules, so expect lower scores on new documents.
+
+## Limits
+
+- It works best on reports with consistent heading styles. Flyers and posters use large text for other reasons.
+- Headings that differ from the body only by colour or spacing are missed.
+- OCR only estimates the text size, so heading levels in scans are less reliable.
+- Some PDFs space their letters oddly, which can split a word, such as "R equest".
+
+## Development
 
 ```bash
-# Input: scanned_report.pdf (30 pages, image-based)
-# Expected: OCR-extracted headings with high confidence
-# Processing time: ~7.8 seconds
+pip install -e ".[dev]"
+pytest
 ```
 
----
+The OCR test needs Tesseract.
 
-## 🔍 Algorithm Deep Dive
+## Credits and licence
 
-### Heading Detection Pipeline
-
-#### Text Extraction Phase
-
-```python
-for page in extract_pages(pdf_path):
-    font_size, font_name, is_bold, position = get_font_info(element)
-```
-
-#### Feature Engineering
-
-```python
-features = [
-    font_size_ratio,
-    bold_flag,
-    title_case_flag,
-    text_length_norm,
-    position_y_norm
-]
-```
-
-#### Classification & Scoring
-
-```python
-confidence = classifier.predict_confidence(features)
-if confidence > 0.6:
-    headings.append(candidate)
-```
-
-#### Hierarchy Assignment
-
-```python
-font_sizes = sorted(unique_sizes, reverse=True)
-level_mapping = {size: f"H{i+1}" for i, size in enumerate(font_sizes[:3])}
-```
-
----
-
-## 🌐 Multilingual Support
-
-* **OCR Languages:** English, Japanese, French, German, Spanish
-* **Font Detection:** Unicode-aware character analysis
-* **Text Cleaning:** Handles common encoding artifacts
-
----
-
-## ⚡ Performance Optimization
-
-### Speed Enhancements
-
-* Lazy OCR: Triggered only when text extraction fails (<20 characters)
-* Font Caching: Reuses computed font metrics
-* Memory Management: Streaming-based PDF handling
-* Multi-threaded: Parallel text extraction
-
-### Accuracy Enhancements
-
-* Confidence Thresholding: Filters weak candidates
-* Context Validation: Heading consistency checks
-* Fallback Strategies: Rule-based if ML unavailable
-
+The code is under the [MIT licence](LICENSE). The PDFs in `examples/` came with the hackathon task. They belong to their publishers and are not covered by that licence.
